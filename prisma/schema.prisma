@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,19 +8,155 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String             @id @default(cuid())
+  email           String             @unique
+  name            String?
+  password        String?
+  image           String?
+  role            UserRole           @default(USER)
+  experienceLevel ExperienceLevel    @default(MID)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  badges          Badge[]
+  sessions        InterviewSession[]
+  oauthAccounts   OAuthAccount[]
+  progress        UserProgress?
+
+  @@map("users")
 }
 
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model OAuthAccount {
+  id         String   @id @default(cuid())
+  provider   String
+  providerId String
+  userId     String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@map("oauth_accounts")
+}
+
+model InterviewSession {
+  id          String        @id @default(cuid())
+  userId      String
+  type        InterviewType
+  role        InterviewRole
+  level       ExperienceLevel
+  status      SessionStatus @default(IN_PROGRESS)
+  totalScore  Float?
+  startedAt   DateTime      @default(now())
+  completedAt DateTime?
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses   Response[]
+
+  @@map("interview_sessions")
+}
+
+model Question {
+  id           String           @id @default(cuid())
+  content      String
+  category     QuestionCategory
+  role         InterviewRole    @default(GENERAL)
+  level        ExperienceLevel  @default(MID)
+  type         InterviewType    @default(TECHNICAL)
+  difficulty   Int              @default(1)
+  hints        String?
+  sampleAnswer String?
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  responses    Response[]
+
+  @@map("questions")
+}
+
+model Response {
+  id               String           @id @default(cuid())
+  sessionId        String
+  questionId       String
+  transcript       String?
+  audioUrl         String?
+  score            Float?
+  strengths        String?
+  weaknesses       String?
+  tips             String?
+  detailedFeedback String?
+  duration         Int?
+  createdAt        DateTime         @default(now())
+  question         Question         @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  session          InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("responses")
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String
+  icon        String
+  earnedAt    DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("badges")
+}
+
+model UserProgress {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  totalSessions    Int       @default(0)
+  totalQuestions   Int       @default(0)
+  averageScore     Float     @default(0)
+  streak           Int       @default(0)
+  longestStreak    Int       @default(0)
+  lastPracticeDate DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_progress")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ExperienceLevel {
+  JUNIOR
+  MID
+  SENIOR
+}
+
+enum InterviewType {
+  TECHNICAL
+  BEHAVIORAL
+  SYSTEM_DESIGN
+}
+
+enum InterviewRole {
+  FRONTEND
+  BACKEND
+  FULLSTACK
+  DEVOPS
+  DATA_SCIENCE
+  PRODUCT
+  GENERAL
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum QuestionCategory {
+  CODING
+  SYSTEM_DESIGN
+  BEHAVIORAL
+  LEADERSHIP
+  TEAMWORK
+  PROBLEM_SOLVING
+  COMMUNICATION
 }
